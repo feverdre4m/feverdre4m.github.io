@@ -11,7 +11,14 @@
     "href": "index.html",
     "title": "",
     "section": "",
-    "text": "Hi, I am Yaxi. I used to study pure mathematics, focusing on algebraic geometry, algebraic topology and motivic homotopy theory.\n\nRecently I started to learn AI and have read several papers.\n\nIt is a habit of mine to write things down during learning. Dropping these writings here might be a good idea :)\n\nFeel free to share your thoughts."
+    "text": "Hi, I am Yaxi. I used to study pure mathematics, focusing on algebraic geometry, algebraic topology and motivic homotopy theory.\nAs a beginner in AI, for now I am interested in interpretability problems and looking at them from different perspectives (e.g. algebraic geometry and category theory). I believe that this is a tiny part of this area and appreciate any help and suggestions.\nIt is a habit of mine to write things down during learning. Dropping these writings here might be a good idea :)\nFeel free to share your thoughts."
+  },
+  {
+    "objectID": "index.html#contact",
+    "href": "index.html#contact",
+    "title": "",
+    "section": "Contact",
+    "text": "Contact\n  Email    GitHub"
   },
   {
     "objectID": "writings/AI/Unnormalized_learnability.html",

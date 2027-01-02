@@ -9,7 +9,7 @@
 <meta name="author" content="Yaxi">
 <meta name="dcterms.date" content="2026-12-28">
 
-<title>Learning a lightning self-attention based regressor</title>
+<title>Recovering a lightning self-attention based regressor with queries</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -164,16 +164,17 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#convention" id="toc-convention" class="nav-link active" data-scroll-target="#convention"><span class="header-section-number">1</span> Convention</a></li>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#notation" id="toc-notation" class="nav-link" data-scroll-target="#notation"><span class="header-section-number">1.1</span> Notation</a></li>
+  </ul></li>
   <li><a href="#sec-1-attention" id="toc-sec-1-attention" class="nav-link" data-scroll-target="#sec-1-attention"><span class="header-section-number">2</span> Traditional self-attention mechanism in short</a></li>
   <li><a href="#an-attention-based-regressor-and-its-learnability" id="toc-an-attention-based-regressor-and-its-learnability" class="nav-link" data-scroll-target="#an-attention-based-regressor-and-its-learnability"><span class="header-section-number">3</span> An attention-based regressor and its learnability</a></li>
   <li><a href="#what-is-a-lightning-self-attention-mechanism" id="toc-what-is-a-lightning-self-attention-mechanism" class="nav-link" data-scroll-target="#what-is-a-lightning-self-attention-mechanism"><span class="header-section-number">4</span> What is a lightning self-attention mechanism?</a></li>
-  <li><a href="#what-does-dropping-the-softmax-normalization-give-us" id="toc-what-does-dropping-the-softmax-normalization-give-us" class="nav-link" data-scroll-target="#what-does-dropping-the-softmax-normalization-give-us"><span class="header-section-number">5</span> What does dropping the softmax normalization give us?</a></li>
-  <li><a href="#finally-a-lightning-self-attention-based-regressor-and-its-learnability" id="toc-finally-a-lightning-self-attention-based-regressor-and-its-learnability" class="nav-link" data-scroll-target="#finally-a-lightning-self-attention-based-regressor-and-its-learnability"><span class="header-section-number">6</span> Finally, a lightning self-attention based regressor and its learnability</a></li>
-  <li><a href="#proof-of-the-main-theorem" id="toc-proof-of-the-main-theorem" class="nav-link" data-scroll-target="#proof-of-the-main-theorem"><span class="header-section-number">7</span> Proof of the main theorem</a></li>
-  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix"><span class="header-section-number">8</span> Appendix</a></li>
-  <li><a href="#why-algebraic-geometry" id="toc-why-algebraic-geometry" class="nav-link" data-scroll-target="#why-algebraic-geometry"><span class="header-section-number">9</span> Why Algebraic Geometry?</a></li>
-  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">10</span> References</a></li>
+  <li><a href="#sec-learnability" id="toc-sec-learnability" class="nav-link" data-scroll-target="#sec-learnability"><span class="header-section-number">5</span> Finally, a lightning self-attention based regressor and its learnability</a></li>
+  <li><a href="#proof-of-the-main-theorem" id="toc-proof-of-the-main-theorem" class="nav-link" data-scroll-target="#proof-of-the-main-theorem"><span class="header-section-number">6</span> Proof of the main theorem</a></li>
+  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix"><span class="header-section-number">7</span> Appendix</a></li>
+  <li><a href="#sec-why-AG" id="toc-sec-why-AG" class="nav-link" data-scroll-target="#sec-why-AG"><span class="header-section-number">8</span> Why mentioning algebraic geometry?</a></li>
   </ul>
 </nav>
     </div>
@@ -182,7 +183,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Learning a lightning self-attention based regressor</h1>
+<h1 class="title">Recovering a lightning self-attention based regressor with queries</h1>
 </div>
 
 
@@ -214,12 +215,19 @@ window.Quarto = {
 <p><span class="math display">\[
 \newcommand{\R}{\mathbb{R}}
 \]</span></p>
-<section id="convention" class="level1" data-number="1">
-<h1 data-number="1"><span class="header-section-number">1</span> Convention</h1>
+<section id="introduction" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction</h1>
+<p>Suppose there is a model that is based on a single-head self-attention mechanism. When you input tokens, you know that only the last one will send a query and the model will output a value. If you are allowed to send as many queries as you wish, can you recover the parameters of the model with finitely many queries?<br>
+</p>
+<p>This post studies this question for a <em>lightning self-attention mechanism</em>, which is obtained by removing the softmax normalization and the scaling factor in a self-attention mechanism. Our main result <a href="#thm-main" class="quarto-xref">Theorem&nbsp;3</a>, using only linear algebra, provides an algorithm to recover the parameters up to an unavoidable ambiguity with <span class="math inline">\(O(d^3)\)</span> queries and <span class="math inline">\(O(d^3)\)</span> arithmetic operations under certain conditions.<br>
+</p>
+<section id="notation" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="notation"><span class="header-section-number">1.1</span> Notation</h2>
 <ol type="1">
 <li>Please view the vectorization of tokens in rows, for example a sequence of <span class="math inline">\(N\)</span> tokens would give an <span class="math inline">\(N\times d\)</span> real matrix <span class="math inline">\(X\in\mathbb{R}^{N\times d}\)</span> that should be seen as <span class="math display">\[X=\begin{bmatrix}x_1^T\\ \vdots \\ x_N^T \end{bmatrix}\]</span> where <span class="math inline">\(x_i^T\)</span> is a <span class="math inline">\(d\)</span>-dimensional row vector for <span class="math inline">\(i=1,\cdots,N\)</span>.</li>
 <li>For a matrix <span class="math inline">\(X\in\R^{d\times d}\)</span>, we sometimes denote its <span class="math inline">\(i\)</span>-th row by <span class="math inline">\(X_{i,:}\)</span> and its <span class="math inline">\(j\)</span>-th column by <span class="math inline">\(X_{:,j}\)</span>, i.e.&nbsp;<span class="math display">\[X_{i,:}=\begin{bmatrix}x_{i1} &amp; \cdots &amp; x_{id} \end{bmatrix}, \ X_{:,j}=\begin{bmatrix}X_{1j}\\\vdots\\X_{dj}\end{bmatrix}\]</span>.</li>
 </ol>
+</section>
 </section>
 <section id="sec-1-attention" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Traditional self-attention mechanism in short</h1>
@@ -302,18 +310,12 @@ Notice that the softmax plays an essential role in recovering <span class="math 
         \vdots\\
         \sum^N_{j=1}x_N^TW^Q(W^K)^Tx_jx_j^TW^V
     \end{bmatrix}
-\end{aligned} \tag{2}\]</span></span></p>
+\end{aligned} \tag{2}\]</span></span><br>
+Dropping the softmax normalization makes the mechanism a homogeneous cubic polynomial map, allowing us to involve tools from algebraic geometry for study. This will be discussed in <a href="#sec-why-AG" class="quarto-xref">Section&nbsp;8</a>.</p>
 </section>
-<section id="what-does-dropping-the-softmax-normalization-give-us" class="level1" data-number="5">
-<h1 data-number="5"><span class="header-section-number">5</span> What does dropping the softmax normalization give us?</h1>
-<p>The lightning self-attention mechanism above is a homogeneous cubic polynomial map in <span class="math inline">\(X\)</span> from <span class="math inline">\(\R^{N\times d}\)</span> to <span class="math inline">\(\R^{N\times d_v}\)</span> (i.e.&nbsp;an element of <span class="math inline">\(Sym_3(\R^{N\times d},\R^{N\times d_v})\cong Sym_3((\R^{N\times d})^*)\otimes\R^{N\times d_v}\)</span>). Since each choice of parameters <span class="math inline">\(P=(W^Q,W^K,W^V)\)</span> would give one such lightning self-attention mechanism <span class="math display">\[\varphi_P:=LAttention(Q,K,V):\R^{N\times d}\to \R^{N\times d_v}\]</span> we may consider a parametrization map <span class="math display">\[\varphi:\mathcal{P}\to \mathcal{M}:=\{\varphi_P|\ P\in\R^{d(2d_k+d_v)}=\mathcal{P} \}\subseteq Sym_3(\R^{N\times d},\R^{N\times d_v})\]</span> where <span class="math inline">\(\mathcal{P}:=\{W=(W^Q,W^K,W^V)\in\R^{d\times d_k}\times\R^{d\times d_k}\times \R^{d\times d_v}\}\)</span> is the space of parameters.<br>
-In <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span>, <span class="math inline">\(\mathcal{M}\)</span>, the image of the parametrization map <span class="math inline">\(\varphi\)</span>, is called a <em>neuromanifold</em>. According to the Tarski-Seidenberg Theorem, <span class="math inline">\(\mathcal{M}\)</span> is a semi-algebraic set, which means that it can be defined by finitely many polynomial equalities and inequalities in <span class="math inline">\(Sym_3(\R^{N\times d},\R^{N\times d_v})\)</span> and studied by tools from algebraic geometry.<br>
-Then <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> studies the fiber of the parametrization map (see <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>, Theorem 3.2)</span>). However, the proof is not constructive, namely one can not recover the parameters or the space they span. The lack of an algorithm for recovering the fibers of a given function <span class="math inline">\(\varphi_W\in \mathcal{M}\)</span> might be due to many reasons and remains an interesting question.<br>
-</p>
-</section>
-<section id="finally-a-lightning-self-attention-based-regressor-and-its-learnability" class="level1" data-number="6">
-<h1 data-number="6"><span class="header-section-number">6</span> Finally, a lightning self-attention based regressor and its learnability</h1>
-<p>Here we only aim to answer a similar question to the one above, but with the softmax normalization dropped.</p>
+<section id="sec-learnability" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Finally, a lightning self-attention based regressor and its learnability</h1>
+<p>Let’s start with the question to be answered:</p>
 <div class="callout callout-style-default callout-important callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -330,7 +332,8 @@ Then <span class="citation" data-cites="henry2026geometrylightningselfattentioni
 <p>Mathematically, each choice of parameter <span class="math inline">\((W,v)\in\R^{d^2+d}\)</span> defines a regressor <span class="math inline">\(f_{(W,v)}:\R^{N\times d}\to \R\)</span> <span class="math display">\[\begin{align*}
     f_{(W,v)}(X)&amp;= (x_N^T WX^T)Xv\\
     &amp;= \sum^N_{i=1}(x_N^T W x_i x_i^Tv)
-\end{align*}\]</span> This is a homogeneous cubic polynomial. Therefore, a similar analysis as in <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> suggests a parametrization map <span class="math display">\[f:\mathcal{P}\to\mathcal{M}\subseteq Sym_3(\R^{N\times d},\R)\]</span> where <span class="math inline">\(\mathcal{P}:=\{(W,v)\ |\ (W,v)\in\R^{d\times d}\times\R^{d}=\R^{d^2+d}\}\)</span> is the space of parameters and <span class="math inline">\(\mathcal{M}:=\{f_{(W,v)}\ | \ (W,v)\in\mathcal{P} \}\)</span> is the neuromanifold, which is a semi-algebraic set defined by finitely many polynomial equalities and inequalities in <span class="math inline">\(Sym_3(\R^{N\times d},\R)\)</span>. This means to learn the parameters of an unknown lightning self-attention based regressor is to give an algorithm to find the fiber of the parametrization map <span class="math display">\[f:\mathcal{P}\to\mathcal{M}\]</span> However, <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>, Theorem 3.2)</span> suggests that the exact recovery of parameters is generally impossible and one should focus on the space generated by parameters. Here we present a special version of the theorem that suits our needs.</p>
+\end{align*}\]</span> This is a homogeneous cubic polynomial. Therefore, a similar analysis as in <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> suggests a parametrization map <span class="math display">\[f:\mathcal{P}\to\mathcal{M}\subseteq Sym_3(\R^{N\times d},\R)\]</span> where <span class="math inline">\(\mathcal{P}:=\{(W,v)\ |\ (W,v)\in\R^{d\times d}\times\R^{d}=\R^{d^2+d}\}\)</span> is the space of parameters and <span class="math inline">\(\mathcal{M}:=\{f_{(W,v)}\ | \ (W,v)\in\mathcal{P} \}\)</span> (as will be explained in <a href="#sec-why-AG" class="quarto-xref">Section&nbsp;8</a>, <span class="math inline">\(\mathcal{M}\)</span> is called a neuromanifold, which is a semi-algebraic set defined by finitely many polynomial equalities and inequalities in <span class="math inline">\(Sym_3(\R^{N\times d},\R)\)</span>).<br>
+This means to learn the parameters of an unknown lightning self-attention based regressor is to give an algorithm to find the fiber of the parametrization map <span class="math display">\[f:\mathcal{P}\to\mathcal{M}\]</span> However, <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>, Theorem 3.2)</span> suggests that the exact recovery of parameters is generally impossible and one should focus on the space generated by parameters. Here we present a special version of the theorem that suits our needs.</p>
 <div id="thm-special" class="theorem">
 <p><span class="theorem-title"><strong>Theorem 1 (Special version of <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>, Theorem 3.2)</span>)</strong></span> Suppose <span class="math inline">\(N\geq 2\)</span>, the fibers of <span class="math inline">\(\mathcal{M}\)</span> for a given <span class="math inline">\((W,v)\)</span> is as follows.</p>
 <ul>
@@ -339,14 +342,14 @@ Then <span class="citation" data-cites="henry2026geometrylightningselfattentioni
 <li><p>otherwise: (when <span class="math inline">\(rank(W)\geq 2\)</span> and <span class="math inline">\(rank(v)=1\)</span>), the fiber consists of rescalings of <span class="math inline">\((W,v)\)</span>, i.e.&nbsp;<span class="math inline">\((\lambda W,\frac{1}{\lambda}v)\)</span> for <span class="math inline">\(\lambda\in\R-0\)</span>.</p></li>
 </ul>
 </div>
-<p>We pointed out earlier that the authors in <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> did not offer an algorithm for finding the parameters or the subspace generated by them. This will be the main theorem of this post:</p>
+<p>We pointed out earlier that the authors in <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> did not offer an algorithm for finding the parameters or the subspace generated by them. An algorithm for the special case is the main theorem of this post:</p>
 <div id="thm-main" class="theorem">
 <p><span class="theorem-title"><strong>Theorem 2 (Main Theorem)</strong></span> Suppose <span class="math inline">\(N\geq 2\)</span> and <span class="math inline">\(v^*\neq 0\)</span>, given access to value query oracle <span class="math inline">\(f_{(W^*,v^*)}(X)\)</span>, the parameters <span class="math inline">\(W^*\)</span> and <span class="math inline">\(v^*\)</span> are learnable up to the ambiguity, i.e.&nbsp;rescaling with <span class="math inline">\(O(d^3)\)</span> queries and <span class="math inline">\(O(d^3)\)</span> arithmetic operations, and swap when <span class="math inline">\(rank(W)=1\)</span>.</p>
 </div>
 <p>I wish to mention that proving this theorem only uses linear algebra and is understandable for people not knowing algebraic geometry (hence you might realize that algebraic geometry has not played a role in the main idea of this post! But I will try to discuss it in the very end).</p>
 </section>
-<section id="proof-of-the-main-theorem" class="level1" data-number="7">
-<h1 data-number="7"><span class="header-section-number">7</span> Proof of the main theorem</h1>
+<section id="proof-of-the-main-theorem" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Proof of the main theorem</h1>
 <p>As explained before, our algorithm aims at recovering the subspace generated by <span class="math inline">\(v\)</span> first by sending special queries. There are three steps:</p>
 <ol type="1">
 <li>Define a matrix <span class="math inline">\(S\)</span> that carries the equivalent information as <span class="math inline">\(f\)</span> in two-token situations, i.e.&nbsp;<span class="math inline">\(X\in\R^{2\times d}\)</span>. Then compute its entries using <span class="math inline">\(f\)</span></li>
@@ -443,8 +446,8 @@ For <span class="math inline">\(j\)</span> such that <span class="math inline">\
 </ul>
 </div>
 </section>
-<section id="appendix" class="level1" data-number="8">
-<h1 data-number="8"><span class="header-section-number">8</span> Appendix</h1>
+<section id="appendix" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Appendix</h1>
 <div class="proof">
 <p><span class="proof-title"><em>Proof</em> (Proof of <a href="#lem-1" class="quarto-xref">Lemma&nbsp;1</a>). </span>The existence is due to the spectral theorem of real symmetric matrices. For completeness, here we provide an algorithm to find the eigenvalues and eigenvectors.<br>
 (when <span class="math inline">\(rank(A)=1\)</span>). We know that in this case <span class="math inline">\(A\)</span> must be of the form <span class="math display">\[A=xy^T\]</span> hence there is a normalized eigenvector <span class="math inline">\(p=\frac{x}{\|x\|}\)</span> with eigenvalue <span class="math inline">\(\lambda=y^Tx\)</span>. Therefore <span class="math display">\[A=\lambda p p^T=(y^Tx)\frac{x}{\|x\|^2}x^T\]</span> (when <span class="math inline">\(rank(A)=2\)</span>). We start by finding two linearly independent columns of <span class="math inline">\(A\)</span>, apply Gram-Schmidt on them to obtain two orthogonal vectors, then normalize them to get two orthonormal vectors <span class="math inline">\(q_1,q_2\)</span>. Denote the orthonormal matrix formed by <span class="math inline">\(q_1,q_2\)</span> by <span class="math inline">\(Q\)</span>, i.e. <span class="math display">\[Q:=\begin{bmatrix}
@@ -498,18 +501,33 @@ Since <span class="math inline">\(A=QQ^TAQQ^T=QSQ^T\)</span> and <span class="ma
     \end{aligned}\]</span> This reveals two subspaces generated respectively by <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span>, using only eigenvalues and eigenvectors of <span class="math inline">\(A\)</span>.</p>
 </div>
 </section>
-<section id="why-algebraic-geometry" class="level1" data-number="9">
-<h1 data-number="9"><span class="header-section-number">9</span> Why Algebraic Geometry?</h1>
-<p><span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span> discuss the dimension of the neuromanifold <span class="math inline">\(\mathcal{M}\)</span>. My original wish was to discover the relation between the dimension of <span class="math inline">\(\mathcal{M}\)</span> and the number of queries needed to recover the parameters. I think it would be nice if such relation is established, or proven impossible.</p>
+<section id="sec-why-AG" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Why mentioning algebraic geometry?</h1>
+<p>If you look into the proofs above (even <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>, Theorem 3.2)</span>), you would immediately realize that they are all based on linear algebra. The reason why I want to mention algebraic geometry is a question that came to me after I read the two papers in references:</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Question
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Given a lightning self-attention mechanism, we associate to it a <em>neuromanifold</em> <span class="math inline">\(\mathcal{M}\)</span>. Does its dimension bound the number of queries needed to recover the parameters up to unavoidable ambiguity?</p>
+</div>
+</div>
+<p>My primitive wish is to establish a relation (for example, a bound) between the dimension of the neuromanifold <span class="math inline">\(\mathcal{M}\)</span> and the number of queries needed to recover the parameters, which now seems a bit unreachable and may be impossible. However, I still think it is worth mentioning the question.<br>
+</p>
+<p>Anyways, since I only mentioned <em>neuromanifold</em> in <a href="#sec-learnability" class="quarto-xref">Section&nbsp;5</a>, let me try to briefly explain what it is and how algebraic geometry generally comes into play. The lightning self-attention mechanism <a href="#eq-lightning-attention" class="quarto-xref">Equation&nbsp;2</a> is a homogeneous cubic polynomial map in <span class="math inline">\(X\)</span> from <span class="math inline">\(\R^{N\times d}\)</span> to <span class="math inline">\(\R^{N\times d_v}\)</span> (i.e.&nbsp;an element of <span class="math inline">\(Sym_3(\R^{N\times d},\R^{N\times d_v})\cong Sym_3((\R^{N\times d})^*)\otimes\R^{N\times d_v}\)</span>). Since each choice of parameters <span class="math inline">\(P=(W^Q,W^K,W^V)\)</span> would give one such lightning self-attention mechanism <span class="math display">\[\varphi_P:=LAttention(Q,K,V):\R^{N\times d}\to \R^{N\times d_v}\]</span> we may consider a parametrization map <span class="math display">\[\varphi:\mathcal{P}\to \mathcal{M}:=\{\varphi_P|\ P\in\R^{d(2d_k+d_v)}=\mathcal{P} \}\subseteq Sym_3(\R^{N\times d},\R^{N\times d_v})\]</span> where <span class="math inline">\(\mathcal{P}:=\{W=(W^Q,W^K,W^V)\in\R^{d\times d_k}\times\R^{d\times d_k}\times \R^{d\times d_v}\}\)</span> is the space of parameters.<br>
+In <span class="citation" data-cites="henry2026geometrylightningselfattentionidentifiability">(<a href="#ref-henry2026geometrylightningselfattentionidentifiability" role="doc-biblioref">Henry et al. 2026</a>)</span>, <span class="math inline">\(\mathcal{M}\)</span>, the image of the parametrization map <span class="math inline">\(\varphi\)</span>, is called a <em>neuromanifold</em>. According to the Tarski-Seidenberg Theorem, <span class="math inline">\(\mathcal{M}\)</span> is a <em>semi-algebraic set</em>, which means that it can be defined by finitely many polynomial equalities and inequalities in <span class="math inline">\(Sym_3(\R^{N\times d},\R^{N\times d_v})\)</span> and studied by tools from algebraic geometry.<br>
+One immediate result of applying AG here is the notion of <em>dimension</em>. As you can see, it is related to identifiability question, which is quite a dual question.</p>
+
+
+
 </section>
-<section id="references" class="level1" data-number="10">
 
-
-
-
-</section>
-
-<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">10 References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-bhattamishra2026provablylearningattentionqueries" class="csl-entry" role="listitem">
 Bhattamishra, Satwik, Kulin Shah, Michael Hahn, and Varun Kanade. 2026. <em>Provably Learning Attention with Queries</em>. <a href="https://arxiv.org/abs/2601.16873">https://arxiv.org/abs/2601.16873</a>.
 </div>
